@@ -1,0 +1,175 @@
+[mod]
+# Settings and saves go by the id and the names of the suits, so never change those
+id = "reeot_beyond"
+name = "Beyond"
+version = "1.3.0"
+author = "EdgeOfTimeRecomp"
+description = "PBP and MBO, two suits like out of a comic: bright colors, shadows of black ink, and 18 poses in a second. Put them on in the Bonus Gallery"
+api = "2.9"
+kind = "suit"
+
+[[setting]]
+name = "pbp_bright"
+label = "PBP Bright Colors"
+default = true
+help = "Off gives PBP the light of the room, like every other suit. Then there is no ink and no paint, and only the frame rate still counts"
+
+[[setting]]
+name = "pbp_fps"
+label = "PBP Frame Rate"
+default = 18.0
+min = 6.0
+max = 60.0
+step = 1.0
+unit = "FPS"
+help = "How many poses PBP takes in a second. 18 looks drawn by hand, and 60 is as smooth as every other suit. The game itself stays as fast as before"
+
+[[setting]]
+name = "pbp_shadows"
+label = "PBP Shadow Darkness"
+default = 100.0
+min = 0.0
+max = 100.0
+step = 5.0
+unit = "%"
+help = "How dark the shadows on PBP are. 100 is black ink, and 0 has no shadows at all"
+
+[[setting]]
+name = "pbp_shade"
+label = "PBP Shade"
+default = 56.0
+min = 0.0
+max = 100.0
+step = 4.0
+unit = "%"
+help = "How much of PBP lies in shadow. 0 is all paint, and 100 is all ink"
+
+[[setting]]
+name = "pbp_dots"
+label = "PBP Dots"
+default = true
+help = "Dots along the edge of the shadows on PBP, as in an old comic"
+
+[[setting]]
+name = "pbp_accent"
+label = "PBP Accent"
+default = "#53d9ff"
+help = "The color of the line around the dark side of PBP"
+
+[[setting]]
+name = "mbo_bright"
+label = "MBO Bright Colors"
+default = true
+help = "Off gives MBO the light of the room, like every other suit. Then there is no ink and no paint, and only the frame rate still counts"
+
+[[setting]]
+name = "mbo_fps"
+label = "MBO Frame Rate"
+default = 18.0
+min = 6.0
+max = 60.0
+step = 1.0
+unit = "FPS"
+help = "How many poses MBO takes in a second. 18 looks drawn by hand, and 60 is as smooth as every other suit. The game itself stays as fast as before"
+
+[[setting]]
+name = "mbo_shadows"
+label = "MBO Shadow Darkness"
+default = 100.0
+min = 0.0
+max = 100.0
+step = 5.0
+unit = "%"
+help = "How dark the shadows on MBO are. 100 is black ink, and 0 has no shadows at all"
+
+[[setting]]
+name = "mbo_shade"
+label = "MBO Shade"
+default = 68.0
+min = 0.0
+max = 100.0
+step = 4.0
+unit = "%"
+help = "How much of MBO lies in shadow. 0 is all paint, and 100 is all ink"
+
+[[setting]]
+name = "mbo_dots"
+label = "MBO Dots"
+default = true
+help = "Dots along the edge of the shadows on MBO, as in an old comic"
+
+[[setting]]
+name = "mbo_accent"
+label = "MBO Accent"
+default = "#ff53b3"
+help = "The color of the line around the dark side of MBO"
+
+[[suit]]
+name = "pbp"
+hero = "amazing"
+base = "SpiderManAmazing"
+package = "reeot_beyond.pkz"
+torn = ["SpiderManAmazing_State03", "SpiderManAmazing_State05", "SpiderManAmazing_State07"]
+title = "PBP"
+description = "The suit you know, in fresh ink. Red, blue, and shadows to fall into."
+card = "textures/Gallery_AltSuit_SelectionPBP_DA.png"
+pose_rate = { setting = "pbp_fps" }
+
+[[suit.material]]
+name = "SMA_State_00"
+shader = "comic"
+params.bright = { setting = "pbp_bright" }
+params.accent = { setting = "pbp_accent" }
+params.shade = { setting = "pbp_shade" }
+params.dots = { setting = "pbp_dots" }
+params.ink = { setting = "pbp_shadows" }
+
+# Only on the last torn model, where the mask is open
+[[suit.material]]
+name = "SMA_EarInvisible"
+shader = "comic"
+params.bright = { setting = "pbp_bright" }
+params.accent = { setting = "pbp_accent" }
+params.shade = { setting = "pbp_shade" }
+params.dots = { setting = "pbp_dots" }
+params.ink = { setting = "pbp_shadows" }
+
+[[suit.material]]
+name = "SMA_HairInvisible"
+shader = "comic"
+holes = 0.5
+params.bright = { setting = "pbp_bright" }
+params.accent = { setting = "pbp_accent" }
+params.shade = { setting = "pbp_shade" }
+params.dots = { setting = "pbp_dots" }
+params.ink = { setting = "pbp_shadows" }
+
+[[suit]]
+name = "mbo"
+hero = "2099"
+base = "SpiderMan2099"
+package = "reeot_beyond.pkz"
+title = "MBO"
+description = "The suit of 2099, straight off the printing press."
+card = "textures/Gallery_AltSuit_SelectionMBO_DA.png"
+pose_rate = { setting = "mbo_fps" }
+
+[[suit.material]]
+name = "SMFuturBody"
+shader = "comic"
+params.bright = { setting = "mbo_bright" }
+params.accent = { setting = "mbo_accent" }
+params.shade = { setting = "mbo_shade" }
+params.dots = { setting = "mbo_dots" }
+params.ink = { setting = "mbo_shadows" }
+
+# The wings can have a picture, but no shader
+[[suit.material]]
+name = "SMFuturWingsHidden_Sub_SMFuturW"
+color = "textures/SM99_SpidermanWingsMBO_D.png"
+
+[[shader]]
+name = "comic"
+file = "shaders/comic.hlsl"
+surface_version = 1
+params = { bright = 1.0, accent = [1.0, 1.0, 1.0], pop = 6.0, shade = 56.0, dots = 1.0, ink = 100.0 }
