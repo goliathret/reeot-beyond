@@ -8,7 +8,7 @@ Both are in the **Bonus Gallery**, at the end of **Amazing's Suits** and **2099'
 ## Install
 
 Put the folder `reeot_beyond` from the [latest release](../../releases/latest) into the folder `mods` of the game. The
-release has no models of the game in it, the suits are made from your own copy.
+release has nothing of the game in it. PBP has a model of its own, and MBO is made from your own copy.
 
 ## Build
 
@@ -25,7 +25,9 @@ into [assets](assets), and [src/main.cpp](src/main.cpp) makes the pak from there
 to get the original back.
 
 PBP has a model and textures of its own in [content/models](content/models), also for the first two torn states. Change them
-there, as the build puts them over those in `assets`. Without the files of the game in `assets`, PBP has the model of the game.
+there, as the build puts them over those in `assets`.
+
+Without `-DREEOT_GAME_DATA` the build needs no files of the game and makes the mod of the release.
 
 What is in `assets` belongs to the owner of the game. Keep it, and the mod that you build with it, to yourself.
 

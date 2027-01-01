@@ -1,0 +1,39 @@
+[[suit]]
+name = "pbp"
+hero = "amazing"
+model = "models/PBP_00.glb"
+torn = ["models/PBP_03.glb", "models/PBP_05.glb"]
+title = "PBP"
+description = "The suit you know, in fresh ink. Red, blue, and shadows to fall into."
+card = "textures/Gallery_AltSuit_SelectionPBP_DA.png"
+pose_rate = { setting = "pbp_fps" }
+
+[[suit.material]]
+name = "SMA_State_00"
+color = "textures/SMA_SMAmazingState00_D.dds"
+shader = "comic"
+params.bright = { setting = "pbp_bright" }
+params.accent = { setting = "pbp_accent" }
+params.shade = { setting = "pbp_shade" }
+params.dots = { setting = "pbp_dots" }
+params.ink = { setting = "pbp_shadows" }
+
+[[suit.material]]
+name = "SMA_State_03"
+color = "textures/SMA_SMAmazingState03_D.dds"
+shader = "comic"
+params.bright = { setting = "pbp_bright" }
+params.accent = { setting = "pbp_accent" }
+params.shade = { setting = "pbp_shade" }
+params.dots = { setting = "pbp_dots" }
+params.ink = { setting = "pbp_shadows" }
+
+[[suit.material]]
+name = "SMA_State_05"
+color = "textures/SMA_SMAmazingState05_D.dds"
+shader = "comic"
+params.bright = { setting = "pbp_bright" }
+params.accent = { setting = "pbp_accent" }
+params.shade = { setting = "pbp_shade" }
+params.dots = { setting = "pbp_dots" }
+params.ink = { setting = "pbp_shadows" }

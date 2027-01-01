@@ -1,0 +1,39 @@
+[[suit]]
+name = "pbp"
+hero = "amazing"
+base = "SpiderManAmazing"
+package = "reeot_beyond.pkz"
+torn = ["SpiderManAmazing_State03", "SpiderManAmazing_State05", "SpiderManAmazing_State07"]
+title = "PBP"
+description = "The suit you know, in fresh ink. Red, blue, and shadows to fall into."
+card = "textures/Gallery_AltSuit_SelectionPBP_DA.png"
+pose_rate = { setting = "pbp_fps" }
+
+[[suit.material]]
+name = "SMA_State_00"
+shader = "comic"
+params.bright = { setting = "pbp_bright" }
+params.accent = { setting = "pbp_accent" }
+params.shade = { setting = "pbp_shade" }
+params.dots = { setting = "pbp_dots" }
+params.ink = { setting = "pbp_shadows" }
+
+# Only on the last torn model, where the mask is open
+[[suit.material]]
+name = "SMA_EarInvisible"
+shader = "comic"
+params.bright = { setting = "pbp_bright" }
+params.accent = { setting = "pbp_accent" }
+params.shade = { setting = "pbp_shade" }
+params.dots = { setting = "pbp_dots" }
+params.ink = { setting = "pbp_shadows" }
+
+[[suit.material]]
+name = "SMA_HairInvisible"
+shader = "comic"
+holes = 0.5
+params.bright = { setting = "pbp_bright" }
+params.accent = { setting = "pbp_accent" }
+params.shade = { setting = "pbp_shade" }
+params.dots = { setting = "pbp_dots" }
+params.ink = { setting = "pbp_shadows" }
