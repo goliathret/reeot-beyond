@@ -4,7 +4,7 @@ id = "reeot_beyond"
 name = "Beyond"
 version = "1.3.0"
 author = "EdgeOfTimeRecomp"
-description = "PBP and MBO, two suits like out of a comic: bright colors, shadows of black ink, and 18 poses in a second. Put them on in the Bonus Gallery"
+description = "PBP and MBO, two suits like out of a comic: bright colors, deep shadows, and 18 poses in a second. Put them on in the Bonus Gallery"
 api = "2.9"
 kind = "suit"
 
@@ -12,7 +12,7 @@ kind = "suit"
 name = "pbp_bright"
 label = "PBP Bright Colors"
 default = true
-help = "Off gives PBP the light of the room, like every other suit. Then there is no ink and no paint, and only the frame rate still counts"
+help = "Off gives PBP the light of the room, like every other suit. Then only the frame rate still counts"
 
 [[setting]]
 name = "pbp_fps"
@@ -32,7 +32,7 @@ min = 0.0
 max = 100.0
 step = 5.0
 unit = "%"
-help = "How dark the shadows on PBP are. 100 is black ink, and 0 has no shadows at all"
+help = "How dark the shadows on PBP are. 100 is a deep dark red and blue, and 0 has no shadows at all"
 
 [[setting]]
 name = "pbp_shade"
@@ -42,25 +42,25 @@ min = 0.0
 max = 100.0
 step = 4.0
 unit = "%"
-help = "How much of PBP lies in shadow. 0 is all paint, and 100 is all ink"
+help = "How much of PBP lies in shadow. 0 is all paint, and 100 is nearly all shadow"
 
 [[setting]]
 name = "pbp_dots"
 label = "PBP Dots"
 default = true
-help = "Dots along the edge of the shadows on PBP, as in an old comic"
+help = "Dots where the bright light on the edge of PBP runs out, as in a printed comic"
 
 [[setting]]
 name = "pbp_accent"
 label = "PBP Accent"
-default = "#53d9ff"
-help = "The color of the line around the dark side of PBP"
+default = "#ffb870"
+help = "The color of the thin light on the dark side of PBP"
 
 [[setting]]
 name = "mbo_bright"
 label = "MBO Bright Colors"
 default = true
-help = "Off gives MBO the light of the room, like every other suit. Then there is no ink and no paint, and only the frame rate still counts"
+help = "Off gives MBO the light of the room, like every other suit. Then only the frame rate still counts"
 
 [[setting]]
 name = "mbo_fps"
@@ -80,7 +80,7 @@ min = 0.0
 max = 100.0
 step = 5.0
 unit = "%"
-help = "How dark the shadows on MBO are. 100 is black ink, and 0 has no shadows at all"
+help = "How dark the shadows on MBO are. 100 is a deep dark red and blue, and 0 has no shadows at all"
 
 [[setting]]
 name = "mbo_shade"
@@ -90,19 +90,19 @@ min = 0.0
 max = 100.0
 step = 4.0
 unit = "%"
-help = "How much of MBO lies in shadow. 0 is all paint, and 100 is all ink"
+help = "How much of MBO lies in shadow. 0 is all paint, and 100 is nearly all shadow"
 
 [[setting]]
 name = "mbo_dots"
 label = "MBO Dots"
 default = true
-help = "Dots along the edge of the shadows on MBO, as in an old comic"
+help = "Dots where the bright light on the edge of MBO runs out, as in a printed comic"
 
 [[setting]]
 name = "mbo_accent"
 label = "MBO Accent"
 default = "#ff53b3"
-help = "The color of the line around the dark side of MBO"
+help = "The color of the thin light on the dark side of MBO"
 
 [[suit]]
 name = "pbp"

@@ -8,10 +8,19 @@
 #include "Resource/RZTexture.h"
 
 using namespace PKChunkBuilders;
+namespace fs = std::filesystem;
 
 int main(int argc, char** argv) try {
   const std::string files = argv[1];
   const std::string assets = argv[2];
+
+  // Without models the suits are made from those of the game
+  const bool has_models = fs::exists(assets + "/skeleton.chunk");
+  if (has_models) {
+    // The new PBP takes the place of the one from the game
+    fs::copy(files + "/models", assets,
+             fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+  }
 
   PKPackage pak = PKPackage();
   pak.insert(PackageRoot(0, "reeot_beyond", "reeot_pack"));
@@ -25,8 +34,7 @@ int main(int argc, char** argv) try {
     Library(pak, Gen_TextureLibrary).insert(texture.Build());
   }
 
-  // Without models the suits are made from those of the game
-  if (std::filesystem::exists(assets + "/skeleton.chunk")) {
+  if (has_models) {
     for (const CMChunk& model : RZModelFiles::LoadModels(assets)) {
       Library(pak, Gen_GeometryLibrary).insert(model);
     }

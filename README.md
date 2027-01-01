@@ -24,6 +24,9 @@ The mod is then in `build/mods/reeot_beyond`. [extract/main.cpp](extract/main.cp
 into [assets](assets), and [src/main.cpp](src/main.cpp) makes the pak from there. A file that you changed stays. Delete it
 to get the original back.
 
+PBP has a model and textures of its own in [content/models](content/models). Change them there, as the build puts them over
+those in `assets`. Without the files of the game in `assets`, PBP has the model of the game.
+
 What is in `assets` belongs to the owner of the game. Keep it, and the mod that you build with it, to yourself.
 
 ## Change the suits

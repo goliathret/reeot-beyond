@@ -1,70 +1,157 @@
-// bright  1 for paint and ink, 0 for the light of the room as on every other suit
-// accent  color of the line around the dark side
+// bright  1 for paint, 0 for the light of the room as on every other suit
+// accent  color of the light on the dark side
 // pop     how pure the colors are, 1 is as in the picture
-// shade   how much of the body is ink, in percent
+// shade   how much of the body lies in shadow, in percent
 // dots    1 with dots, 0 without
 // ink     how dark the shadows are, in percent
 
 static const float3 kUp = float3(0.0, 1.0, 0.0);
-static const float kPaint = 0.9;
+static const float3 kEdgeLight = float3(0.95, 0.89, 0.88);
+static const float3 kGold = float3(0.66, 0.4, 0.13);
+static const float3 kTeal = float3(0.02, 0.22, 0.27);
+static const float3 kBlack = float3(0.006, 0.003, 0.004);
+static const float kPaint = 0.78;
+static const float kCrimson = 0.04;
+static const float kDeep = 0.12;
 static const float kSkin = 1.4;
-static const float kSide = 0.6;
-static const float kDotShare = 0.25;
-static const float kDotRows = 170.0;
-static const float kMostShade = 1.25;
-static const float kLineWidth = 0.22;
+static const float kDotRows = 140.0;
+static const float kMisprint = 0.0005;
+static const float kWeave = 230.0;
 
 float GetBrightness(float3 c) {
   return dot(c, float3(0.299, 0.587, 0.114));
 }
 
-// A step as wide as one pixel, so it is not jagged
-float Cut(float border, float value) {
-  return saturate((value - border) / max(fwidth(value), 0.001) + 0.5);
+float GetMost(float3 c) {
+  return max(c.r, max(c.g, c.b));
 }
 
-float GetDots(SurfaceInput i) {
-  const float2x2 slant = float2x2(0.8, 0.6, -0.6, 0.8);
-  const float2 place = mul(i.pixel / i.screen.y * kDotRows, slant);
-  return dots * saturate(1.0 - 1.4 * length(frac(place) - 0.5));
+float IsBlack(float most) {
+  return 1.0 - smoothstep(0.004, 0.02, most);
 }
 
-// Flat colors: one bright tone for each, and black for the web lines
+// The brightest place around, as a line is thin and has paint beside it. In w how much is black there
+float4 LookAround(float2 uv, float3 here) {
+  static const float2 kPlaces[4] = {float2(1, 0), float2(-1, 0), float2(0, 1), float2(0, -1)};
+  float4 best = float4(here, 0.0);
+  for (int k = 0; k < 4; ++k) {
+    const float3 there = SAMPLE(color, uv + kPlaces[k] * 0.005).rgb;
+    best.w += IsBlack(GetMost(there)) + IsBlack(GetMost(SAMPLE(color, uv + kPlaces[k] * 0.02).rgb));
+    best.rgb = GetMost(there) > GetMost(best.rgb) ? there : best.rgb;
+  }
+  return best;
+}
+
+// Round dots of paint in the light, which grow as the light gets weaker until only small stars of it are left
+float GetDots(SurfaceInput i, float2 pixel, float value) {
+  const float2 cell = frac(pixel / i.screen.y * kDotRows) - 0.5;
+  const float wide = kDotRows / i.screen.y;
+  return saturate((length(cell) - (0.8 * (1.0 - value) - 0.07)) / wide + 0.5) * smoothstep(0.0, 0.08, value);
+}
+
+// The same with a red and a blue that lie a little beside each other, as in a cheap print
+float3 GetPrint(SurfaceInput i, float value) {
+  const float2 beside = float2(kMisprint * i.screen.y, 0.0);
+  return float3(GetDots(i, i.pixel + beside, value), GetDots(i, i.pixel, value), GetDots(i, i.pixel - beside, value));
+}
+
+// 0 near and 1 and more where he is small: by how fast the picture goes by on the screen
+float GetDistance(SurfaceInput i) {
+  const float2 x = ddx(i.uv), y = ddy(i.uv);
+  const float least = abs(x.x * y.y - x.y * y.x) / max(max(length(x), length(y)), 1e-7);
+  return log2(max(least * i.screen.y / 0.42, 0.01));
+}
+
+// Small zigzags of the cloth, gone where they would be finer than the pixels
+float GetWeave(float2 uv) {
+  const float2 place = uv * kWeave;
+  const float zigzag = place.y * 2.0 + abs(frac(place.x) * 2.0 - 1.0) * 0.9;
+  const float far = saturate(1.6 - 3.0 * max(fwidth(place.x), 1.5 * fwidth(place.y)));
+  return smoothstep(0.62, 0.8, abs(frac(zigzag) * 2.0 - 1.0)) * far;
+}
+
+// Finds the paint under the lines. GetLight() gets the lines in emission.x, eye frames in y and the white of eyes in z
 void GetSurface(SurfaceInput i, inout Surface s) {
   if (bright < 0.5) {
     return;
   }
-  const float most = max(s.color.r, max(s.color.g, s.color.b));
-  const float least = min(s.color.r, min(s.color.g, s.color.b));
-  const float3 hue = s.color / max(most, 0.001);
+  const float4 found = LookAround(i.uv, s.color);
+  const float3 around = found.rgb;
+  const float here = GetMost(s.color), most = GetMost(around);
+  const float is_black = IsBlack(here);
+  const float is_clean = smoothstep(0.2, 0.6, most);  // a drawn picture and not a painted one with folds
+  const float is_alike = smoothstep(0.75, 0.9, dot(s.color, around) / max(length(s.color) * length(around), 1e-6));
+  // From afar a line is mixed with the paint beside it
+  const float far = saturate((GetDistance(i) - 1.0) * 0.5);
+  const float2 limit = lerp(float2(0.0, 0.15), lerp(float2(0.2, 0.75), float2(0.55, 0.97), far), is_clean);
+  const float is_line = max(is_black, (1.0 - smoothstep(limit.x, limit.y, here / max(most, 0.001))) * is_alike);
+  const float is_frame = max(smoothstep(1.2, 2.2, found.w) * (1.0 - smoothstep(0.25, 0.4, most)),
+                             is_black * smoothstep(4.1, 5.0, found.w));
 
+  const float3 hue = lerp(s.color, around, is_line) / max(lerp(here, most, is_line), 0.001);
+  const float is_colored = smoothstep(0.3, 0.55, 1.0 - min(hue.r, min(hue.g, hue.b)));
   const float is_skin = smoothstep(0.3, 0.45, hue.g) * step(hue.b, hue.g + 0.05) * step(hue.g, hue.r);
-  const float3 pure = pow(hue, lerp(pop, kSkin, is_skin));
-  const float is_colored = smoothstep(0.15, 0.4, 1.0 - least / max(most, 0.001));
-  const float is_paint = smoothstep(0.01, 0.05, most);
+  float3 pure = pow(hue, lerp(pop, kSkin, is_skin));
+  pure.b += kCrimson * pure.r * (1.0 - is_skin);
+  const float navy = 1.0 - 0.62 * saturate(pure.b - pure.r);
 
-  s.color = lerp(1.0, pure, is_colored) * is_paint * kPaint;
+  s.emission = float3(is_line, is_frame, (1.0 - is_colored) * (1.0 - is_line) * smoothstep(0.2, 0.5, here));
+  s.color = lerp(lerp(hue, pure * navy, is_colored) * kPaint, s.color, is_frame);
   s.normal.xy *= 0.2;
-  s.gloss = 0.02;  // GetLight() reads the lamps from soft highlights
+  s.gloss = 0.02;
 }
 
-// Paint or ink, nothing between. Uses the share of the light and not its strength, so a suit
-// has both in every room
 void GetLight(SurfaceInput i, Surface s, LightInput l, inout float3 color) {
   if (bright < 0.5) {
     return;
   }
-  const float lamps = GetBrightness(l.lamps);
-  const float share = l.highlight / max(lamps, 0.001);
+  const float is_line = s.emission.x, is_frame = s.emission.y, is_white = s.emission.z;
   const float3 side = normalize(cross(kUp, i.view) + 0.0001);
-  const float above = saturate(dot(l.normal, normalize(kUp + i.view + side * kSide)));
-  const float is_there = smoothstep(0.03, 0.08, lamps + GetBrightness(l.ambient));
-  const float light = (above + 0.25 * saturate(share / 0.3)) * is_there;
+  const float3 key = normalize(0.28 * i.view + 0.7 * kUp + 0.9 * side);
+  const float room = GetBrightness(l.lamps) + GetBrightness(l.ambient);
+  const float power = room / (room + 0.12);
+  const float edge = 1.0 - l.facing;
 
-  const float border = shade / 100.0 * kMostShade;
-  const float is_lit = shade > 0.0 ? Cut(border + kDotShare * GetDots(i), light) : 1.0;
-  const float is_bright = Cut(border + 0.45, light);
-  const float shadow = (1.0 - is_lit) * ink / 100.0;
-  color = lerp(s.color, saturate(s.color * 1.15 + 0.12), is_bright * 0.6) * (1.0 - shadow);
-  color += accent * Cut(1.0 - kLineWidth, 1.0 - l.facing) * shadow;
+  // Paint that runs softly into a dark tone of the same color
+  const float turn = dot(l.normal, key) * 0.5 + 0.5;
+  const float border = 0.12 + 0.75 * shade / 100.0;
+  const float lit = (shade > 0.0 ? smoothstep(border - 0.28, border + 0.36, turn) : 1.0) * lerp(0.65, 1.0, power);
+  const float3 dark = lerp(s.color, pow(s.color, 1.3) * kDeep, saturate(ink / 100.0));
+  float3 body = lerp(dark, s.color, lit);
+
+  // The cloth shows where the light falls off
+  const float from_side = smoothstep(0.25, 0.8, dot(l.normal, normalize(side + 0.55 * kUp)));
+  const float between = saturate(1.0 - abs(lit - 0.4) * 3.0) + 0.9 * from_side * smoothstep(0.05, 0.3, edge);
+  body += lerp(s.color, kEdgeLight, 0.1) * GetWeave(i.uv) * saturate(between) * 0.42;
+
+  // Lines are black, and gold where light falls on them
+  const float shine = saturate(smoothstep(0.66, 1.0, turn) * 0.9 + 0.9 * from_side * smoothstep(0.1, 0.5, edge));
+  body = lerp(body, lerp(kBlack, kGold, shine * smoothstep(0.35, 0.85, is_line)), is_line);
+
+  // Eye frames are polished, and show what is drawn in them
+  const float3 mirror = reflect(-i.view, l.normal);
+  const float across = dot(mirror, side) * 0.8 + mirror.y * 1.5 + 0.35 * i.facing;
+  const float teal = smoothstep(0.1, 0.16, across) * (1.0 - smoothstep(0.38, 0.44, across));
+  const float gold = smoothstep(0.52, 0.56, across) * (1.0 - smoothstep(0.66, 0.7, across));
+  const float3 drawn = max(lerp(GetBrightness(s.color).xxx, s.color, 1.8), 0.0);
+  body = lerp(body, kBlack + 1.4 * drawn + teal * kTeal * 0.8 + gold * kGold * 0.35, is_frame);
+
+  // Eyes shine in the dark too
+  body = lerp(body, 0.97 * lerp(0.72, 1.0, smoothstep(0.2, 0.7, turn)), is_white);
+
+  // The strong light on one edge, which breaks into dots. Narrow places have no room for them and get a plain line,
+  // weaker in folds than on the outline. outward is 0 in the middle of a round thing and 1 on its outline
+  const float outward = sqrt(saturate(1.0 - l.facing * l.facing));
+  const float is_toward = smoothstep(0.4, 0.95, dot(l.normal, normalize(side + 0.3 * kUp)));
+  const float glow = saturate((outward - 0.66) / 0.36) * is_toward * lerp(0.85, 1.0, power);
+  const float narrow = smoothstep(0.8, 1.4, length(float2(ddx(glow), ddy(glow))) * i.screen.y / kDotRows);
+  const float plain = smoothstep(0.52, 0.82, glow) * lerp(0.3, 1.0, smoothstep(0.55, 0.8, edge));
+  const float3 light = lerp(plain.xxx, GetPrint(i, glow), dots * (1.0 - narrow));
+  const float under = 0.7 * is_line * (1.0 - smoothstep(0.55, 0.8, glow));
+  body = lerp(body, kEdgeLight, light * (1.0 - under) * (1.0 - 0.95 * is_frame) * (1.0 - is_white));
+
+  // A thin light on the dark side
+  const float away = smoothstep(0.1, 0.8, dot(l.normal, normalize(-side + 0.3 * kUp)));
+  body += lerp(accent, 1.0, 0.2) * smoothstep(0.66, 0.95, edge) * away * 0.45;
+  color = body;
 }
