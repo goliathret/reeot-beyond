@@ -13,7 +13,7 @@ static const float3 kBlack = float3(0.006, 0.003, 0.004);
 static const float kPaint = 0.78;
 static const float kCrimson = 0.04;
 static const float kDeep = 0.12;
-static const float kSkin = 1.4;
+static const float kSkin = 1.15;
 static const float kDotRows = 140.0;
 static const float kMisprint = 0.0005;
 static const float kWeave = 230.0;
@@ -24,6 +24,11 @@ float GetBrightness(float3 c) {
 
 float GetMost(float3 c) {
   return max(c.r, max(c.g, c.b));
+}
+
+// Brighter, but dark things stay darker than light ones
+float Lift(float most) {
+  return min(pow(most, 0.42), 0.97);
 }
 
 float IsBlack(float most) {
@@ -70,7 +75,7 @@ float GetWeave(float2 uv) {
   return smoothstep(0.62, 0.8, abs(frac(zigzag) * 2.0 - 1.0)) * far;
 }
 
-// Finds the paint under the lines. GetLight() gets the lines in emission.x, eye frames in y and the white of eyes in z
+// Finds the paint under the lines. GetLight() gets the lines in emission.x, eye frames in y, lenses in z and skin in rim
 void GetSurface(SurfaceInput i, inout Surface s) {
   if (bright < 0.5) {
     return;
@@ -89,14 +94,23 @@ void GetSurface(SurfaceInput i, inout Surface s) {
                              is_black * smoothstep(4.1, 5.0, found.w));
 
   const float3 hue = lerp(s.color, around, is_line) / max(lerp(here, most, is_line), 0.001);
-  const float is_colored = smoothstep(0.3, 0.55, 1.0 - min(hue.r, min(hue.g, hue.b)));
-  const float is_skin = smoothstep(0.3, 0.45, hue.g) * step(hue.b, hue.g + 0.05) * step(hue.g, hue.r);
-  float3 pure = pow(hue, lerp(pop, kSkin, is_skin));
-  pure.b += kCrimson * pure.r * (1.0 - is_skin);
+  const float least = min(hue.r, min(hue.g, hue.b));
+  // The white of an eye is never as warm as the palest skin
+  const float is_warm = smoothstep(0.08, 0.16, hue.r - hue.b);
+  const float is_eye = smoothstep(0.55, 0.75, least) * (1.0 - is_warm);
+  const float is_pink = smoothstep(0.15, 0.3, hue.b - hue.g);  // paint of a suit
+  const float is_skin = smoothstep(0.12, 0.3, least) * is_warm * (1.0 - is_pink);
+  const float is_colored = smoothstep(0.3, 0.55, 1.0 - least);
+  float3 pure = pow(hue, pop);
+  pure.b += kCrimson * pure.r;
   const float navy = 1.0 - 0.62 * saturate(pure.b - pure.r);
+  // Lenses and skin keep their own color and what is drawn in them, and only get brighter
+  const float lifted = Lift(lerp(here, most, is_line));
+  const float3 paint = lerp(hue * lifted, pure * navy * kPaint, is_colored);
 
-  s.emission = float3(is_line, is_frame, (1.0 - is_colored) * (1.0 - is_line) * smoothstep(0.2, 0.5, here));
-  s.color = lerp(lerp(hue, pure * navy, is_colored) * kPaint, s.color, is_frame);
+  s.emission = float3(is_line, is_frame, is_eye * (1.0 - is_line) * smoothstep(0.2, 0.5, here));
+  s.rim = is_skin * (1.0 - is_line) * (1.0 - is_frame);
+  s.color = lerp(lerp(paint, pow(hue, kSkin) * lifted, is_skin), s.color, is_frame);
   s.normal.xy *= 0.2;
   s.gloss = 0.02;
 }
@@ -115,7 +129,8 @@ void GetLight(SurfaceInput i, Surface s, LightInput l, inout float3 color) {
   // Paint that runs softly into a dark tone of the same color
   const float turn = dot(l.normal, key) * 0.5 + 0.5;
   const float border = 0.12 + 0.75 * shade / 100.0;
-  const float lit = (shade > 0.0 ? smoothstep(border - 0.28, border + 0.36, turn) : 1.0) * lerp(0.65, 1.0, power);
+  const float in_light = (shade > 0.0 ? smoothstep(border - 0.28, border + 0.36, turn) : 1.0) * lerp(0.65, 1.0, power);
+  const float lit = lerp(in_light, 1.0, 0.4 * s.rim.x);  // Skin is never quite dark
   const float3 dark = lerp(s.color, pow(s.color, 1.3) * kDeep, saturate(ink / 100.0));
   float3 body = lerp(dark, s.color, lit);
 
@@ -136,8 +151,8 @@ void GetLight(SurfaceInput i, Surface s, LightInput l, inout float3 color) {
   const float3 drawn = max(lerp(GetBrightness(s.color).xxx, s.color, 1.8), 0.0);
   body = lerp(body, kBlack + 1.4 * drawn + teal * kTeal * 0.8 + gold * kGold * 0.35, is_frame);
 
-  // Eyes shine in the dark too
-  body = lerp(body, 0.97 * lerp(0.72, 1.0, smoothstep(0.2, 0.7, turn)), is_white);
+  // Lenses shine in the dark too, in their own color
+  body = lerp(body, min(s.color * 1.1, 1.0) * lerp(0.78, 1.0, smoothstep(0.2, 0.7, turn)), is_white);
 
   // The strong light on one edge, which breaks into dots. Narrow places have no room for them and get a plain line,
   // weaker in folds than on the outline. outward is 0 in the middle of a round thing and 1 on its outline
@@ -148,7 +163,8 @@ void GetLight(SurfaceInput i, Surface s, LightInput l, inout float3 color) {
   const float plain = smoothstep(0.52, 0.82, glow) * lerp(0.3, 1.0, smoothstep(0.55, 0.8, edge));
   const float3 light = lerp(plain.xxx, GetPrint(i, glow), dots * (1.0 - narrow));
   const float under = 0.7 * is_line * (1.0 - smoothstep(0.55, 0.8, glow));
-  body = lerp(body, kEdgeLight, light * (1.0 - under) * (1.0 - 0.95 * is_frame) * (1.0 - is_white));
+  const float3 edge_light = lerp(kEdgeLight, min(s.color * 1.5, 1.0), s.rim.x);
+  body = lerp(body, edge_light, light * (1.0 - under) * (1.0 - 0.95 * is_frame) * (1.0 - is_white));
 
   // A thin light on the dark side
   const float away = smoothstep(0.1, 0.8, dot(l.normal, normalize(-side + 0.3 * kUp)));

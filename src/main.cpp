@@ -18,8 +18,17 @@ int main(int argc, char** argv) try {
   const bool has_models = fs::exists(assets + "/skeleton.chunk");
   if (has_models) {
     // The new PBP takes the place of the one from the game
-    fs::copy(files + "/models", assets,
-             fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+    const auto replace = fs::copy_options::overwrite_existing;
+    fs::copy(files + "/models", assets, fs::copy_options::recursive | replace);
+    // Torn, it has other colors but the same model
+    for (const std::string state : {"State03", "State05"}) {
+      const std::string model = assets + "/SpiderManAmazing";
+      const std::string maps = assets + "/textures/SMA_SMAmazing";
+      fs::copy_file(model + "/SpiderManAmazing.glb",
+                    model + "_" + state + "/SpiderManAmazing_" + state + ".glb", replace);
+      fs::copy_file(maps + "State00_N.dds", maps + state + "_N.dds", replace);
+      fs::copy_file(maps + "State00_S.dds", maps + state + "_S.dds", replace);
+    }
   }
 
   PKPackage pak = PKPackage();
